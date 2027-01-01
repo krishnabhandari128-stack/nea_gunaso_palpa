@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="ne">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEA Gunaso — Palpa Distribution Center</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#123b60">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEA Gunaso">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#123b60;--blue:#1769aa;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--green:#16834a;--red:#b42318;--amber:#b54708}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans Devanagari",sans-serif}
+header{background:var(--navy);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:19px;font-weight:700}.sub{font-size:12px;opacity:.85;margin-top:4px}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{background:#ffffff22;border:1px solid #ffffff44;color:#fff;padding:6px 10px;border-radius:999px;font-size:12px}
+.wrap{max-width:1280px;margin:20px auto;padding:0 15px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+button.secondary{background:#e7edf4;color:var(--navy)}button.danger{background:var(--red)}button.good{background:var(--green)}button.small{font-size:12px;padding:6px 9px}
+.tab.active{background:var(--navy);color:white}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:15px}
+.metric{font-size:27px;font-weight:700;margin-top:8px}.muted{font-size:12px;color:var(--muted)}
+h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{margin-bottom:11px}label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #ccd5e0;border-radius:8px;background:#fff;font:inherit;color:var(--ink)}
+textarea{min-height:72px;resize:vertical}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:980px;font-size:13px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px}
+.badge{display:inline-block;border-radius:20px;padding:4px 8px;background:#fff4e5;color:var(--amber);font-size:11px;white-space:nowrap}
+.bblue{background:#edf4ff;color:#175cd3}.bgreen{background:#e8f7ee;color:#16834a}
+.hidden{display:none}.headrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px;flex-wrap:wrap}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:9px;margin-bottom:12px}
+.note{background:#fff8e6;border:1px solid #f2d28b;border-radius:9px;padding:12px;font-size:12px;line-height:1.5;margin-top:14px}
+.err{background:#feeceb;border:1px solid #f5c2c0;color:var(--red);padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:12px}
+.ok{background:#e8f7ee;border:1px solid #b7e4c7;color:var(--green);padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:12px}
+.modalback{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:15px;z-index:20}
+.modal{background:white;border-radius:12px;padding:18px;max-width:680px;width:100%;max-height:90vh;overflow:auto}
+@media(max-width:820px){
+  .cards{grid-template-columns:repeat(2,1fr)}.grid,.filters{grid-template-columns:1fr}
+  body{padding-bottom:76px;background:#eef2f6}
+  header{position:sticky;top:0;z-index:15;padding:12px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .wrap{margin:10px auto;padding:0 10px}
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:25;margin:0;padding:6px 4px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+  nav.tabs button{padding:8px 2px;font-size:11px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card,.panel{border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+  button{min-height:42px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">⚡ NEA GUNASO</div>
+    <div class="sub">Palpa Distribution Center · आन्तरिक गुनासो व्यवस्थापन प्रणाली</div>
+  </div>
+  <div class="hdr-right">
+    <span class="pill" id="syncBadge">Mode: Local</span>
+    <button class="small secondary" id="btnSync">Sync</button>
+    <span class="pill" id="authBadge">स्थिति: Guest</span>
+    <button class="small secondary" id="btnOpenLogin">Admin Login</button>
+    <button class="small danger hidden" id="btnLogout">Logout</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="tabs">
+    <button class="tab active" data-page="dashboard">ड्यासबोर्ड</button>
+    <button class="tab secondary" data-page="register">गुनासो दर्ता</button>
+    <button class="tab secondary" data-page="complaints">गुनासो सूची</button>
+    <button class="tab secondary" data-page="staff">कर्मचारी सूची</button>
+    <button class="tab secondary" data-page="adminAuth">Admin खाता</button>
+  </nav>
+
+  <section id="dashboard">
+    <div class="cards">
+      <div class="card"><div class="muted">जम्मा गुनासो</div><div class="metric" id="mTotal">०</div></div>
+      <div class="card"><div class="muted">नयाँ / खुला</div><div class="metric" id="mNew">०</div></div>
+      <div class="card"><div class="muted">प्रक्रियामा</div><div class="metric" id="mProgress">०</div></div>
+      <div class="card"><div class="muted">समाधान भएका</div><div class="metric" id="mDone">०</div></div>
+    </div>
+    <div class="panel">
+      <h2>समाधान हुन बाँकी गुनासो</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>गुनासो नं.</th><th>वितरण केन्द्र</th><th>सेवा क्षेत्र</th><th>उपभोक्ता</th><th>समस्या</th><th>प्राप्त मिति/समय</th><th>अवस्था</th><th>कार्य</th></tr></thead>
+          <tbody id="recent"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note">
+      <b>सर्भर र अफलाइन मोड:</b> सर्भरबाट खुलेको बेला डेटा SQLite (<code>gunaso.db</code>) मा सिंक हुन्छ; सर्भर नचलेको वा अफलाइन हुँदा ब्राउजरको <code>localStorage</code> मा सुरक्षित रहन्छ।
+    </div>
+  </section>
+
+  <section id="register" class="hidden">
+    <div class="panel">
+      <h2>नयाँ गुनासो दर्ता</h2>
+      <div id="regErr" class="err hidden"></div>
+      <form id="form">
+        <div class="grid">
+          <div class="field">
+            <label>वितरण केन्द्र *</label>
+            <select id="center" required>
+              <option value="Palpa Distribution Center" selected>Palpa Distribution Center</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>No-Light / Fuse सेवा क्षेत्र *</label>
+            <select id="fuseArea" required>
+              <option value="">-- छान्नुहोस् --</option>
+              <option>Bazar</option><option>Harthok</option><option>Aryabhanjyang</option>
+              <option>Tahu</option><option>Nisdi</option><option>Jhumsa</option>
+              <option>Bastari</option><option>Jhadewa</option><option>Amlabas</option><option>Argali</option>
+            </select>
+          </div>
+          <div class="field"><label>उपभोक्ताको नाम *</label><input id="name" required></div>
+          <div class="field"><label>ग्राहक / SC नम्बर</label><input id="scno" placeholder="उपलब्ध भएमा"></div>
+          <div class="field"><label>सम्पर्क नम्बर *</label><input id="phone" required inputmode="tel"></div>
+          <div class="field"><label>ठेगाना / टोल *</label><input id="address" required></div>
+          <div class="field"><label>फिडर</label><input id="feeder" placeholder="जस्तै: Tansen Feeder"></div>
+          <div class="field"><label>DTR / ट्रान्सफर्मर</label><input id="dtr" placeholder="ट्रान्सफर्मरको नाम/नम्बर"></div>
+          <div class="field">
+            <label>गुनासोको प्रकार *</label>
+            <select id="type" required>
+              <option value="">-- छान्नुहोस् --</option>
+              <option>विद्युत आपूर्ति बन्द (No Supply)</option><option>कम भोल्टेज (Low Voltage)</option>
+              <option>तार / पोल समस्या</option><option>ट्रान्सफर्मर समस्या</option>
+              <option>मिटर समस्या</option><option>बिलिङसम्बन्धी</option>
+              <option>नयाँ लाइन / मिटर जडान</option><option>विद्युत चुहावट / सुरक्षा</option><option>अन्य</option>
+            </select>
+          </div>
+          <div class="field"><label>प्राथमिकता *</label><select id="priority"><option>सामान्य</option><option>उच्च</option><option>अत्यावश्यक</option></select></div>
+          <div class="field"><label>गुनासो प्राप्त मिति *</label><input id="date" type="date" required></div>
+          <div class="field"><label>गुनासो प्राप्त समय *</label><input id="receivedTime" type="time" required></div>
+          <div class="field"><label>कार्य सम्पन्न भएको मिति</label><input id="completedDate" type="date"></div>
+          <div class="field"><label>कार्य सम्पन्न भएको समय</label><input id="completedTime" type="time"></div>
+          <div class="field">
+            <label>कार्य गर्न जाने व्यक्तिको नाम *</label>
+            <select id="workerPick" onchange="applyWorkerPick('reg')"><option value="">-- कर्मचारी छान्नुहोस् वा तल लेख्नुहोस् --</option></select>
+            <input id="workerName" required placeholder="कर्मचारीको पूरा नाम" style="margin-top:6px">
+          </div>
+          <div class="field">
+            <label>कार्य गर्न जाने व्यक्तिको पद *</label>
+            <input id="workerPost" required placeholder="जस्तै: Foreman / Lineman / Supervisor">
+          </div>
+        </div>
+        <div class="field"><label>गुनासोको विस्तृत विवरण *</label><textarea id="description" required></textarea></div>
+        <button type="submit">गुनासो दर्ता गर्नुहोस्</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="complaints" class="hidden">
+    <div class="panel" id="complaintsLockedPanel">
+      <h2>गुनासो सूची (Admin मात्र)</h2>
+      <p class="muted">गुनासो सूची हेर्न, खोज्न वा Excel डाउनलोड गर्न पहिले Admin Login गर्नुहोस्।</p>
+      <button id="btnOpenLoginComplaints">Admin Login गर्नुहोस्</button>
+    </div>
+    <div id="complaintsManagePanel" class="hidden">
+      <div class="headrow">
+        <h2>गुनासो अभिलेख <span class="muted" id="exportCount"></span></h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="good" id="excel">Excel (.xlsx) डाउनलोड</button>
+          <button class="secondary" id="csvServer">CSV (Excel) डाउनलोड</button>
+        </div>
+      </div>
+      <div class="filters">
+        <input id="search" placeholder="गुनासो नं., नाम, फोन, सेवा क्षेत्र वा स्थान खोज्नुहोस्">
+        <select id="statusFilter">
+          <option value="">सबै अवस्था</option><option>नयाँ</option><option>प्रक्रियामा</option>
+          <option>समाधान भएको</option><option>बन्द</option>
+        </select>
+        <select id="fuseFilter">
+          <option value="">सबै No-Light / Fuse क्षेत्र</option>
+          <option>Bazar</option><option>Harthok</option><option>Aryabhanjyang</option>
+          <option>Tahu</option><option>Nisdi</option><option>Jhumsa</option>
+          <option>Bastari</option><option>Jhadewa</option><option>Amlabas</option><option>Argali</option>
+        </select>
+      </div>
+      <div class="panel tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>गुनासो नं.</th><th>केन्द्र / सेवा क्षेत्र</th><th>प्राप्त मिति/समय</th>
+              <th>उपभोक्ता / सम्पर्क</th><th>समस्या / स्थान</th><th>कार्य गर्न जाने व्यक्ति</th>
+              <th>सम्पन्न मिति/समय</th><th>अवस्था</th><th>विवरण</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="staff" class="hidden">
+    <div class="panel" id="staffLockedPanel">
+      <h2>कर्मचारी सूची (Admin मात्र)</h2>
+      <p class="muted">कर्मचारी सूची हेर्न, थप्न वा हटाउन पहिले Admin Login गर्नुहोस्।</p>
+      <button id="btnOpenLoginStaff">Admin Login गर्नुहोस्</button>
+    </div>
+    <div id="staffManagePanel" class="hidden">
+      <div class="panel" id="staffAdminBox">
+        <h2>कर्मचारी थप्नुहोस् (Admin मात्र)</h2>
+        <form id="staffForm">
+          <div class="grid">
+            <div class="field"><label>कर्मचारीको नाम *</label><input id="staffName" required></div>
+            <div class="field"><label>पद / जिम्मेवारी *</label><input id="staffRole" required placeholder="जस्तै: Lineman / Foreman"></div>
+          </div>
+          <button type="submit">कर्मचारी थप्नुहोस्</button>
+        </form>
+      </div>
+      <div class="headrow"><h2>कर्मचारी सूची</h2></div>
+      <div class="panel tablewrap">
+        <table>
+          <thead><tr><th>नाम</th><th>पद / जिम्मेवारी</th><th>कार्य</th></tr></thead>
+          <tbody id="staffRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="adminAuth" class="hidden">
+    <div class="panel" id="adminLockedPanel">
+      <h2>Admin खाता व्यवस्थापन</h2>
+      <p class="muted">नयाँ Admin ID र Password बनाउन, बदल्न वा हटाउन पहिले Admin Login गर्नुहोस्।</p>
+      <button id="btnOpenLogin2">Admin Login गर्नुहोस्</button>
+    </div>
+    <div class="panel hidden" id="adminManagePanel">
+      <h2>नयाँ Admin ID र Password बनाउनुहोस्</h2>
+      <div id="admMsg" class="hidden"></div>
+      <form id="createAdminForm">
+        <div class="grid">
+          <div class="field"><label>नयाँ Admin ID *</label><input id="newAdminUser" required placeholder="जस्तै: palpa_admin"></div>
+          <div class="field"><label>Password (कम्तीमा ६ अक्षर) *</label><input id="newAdminPass" type="password" required minlength="6"></div>
+        </div>
+        <button type="submit" class="good">Admin खाता बनाउनुहोस् / अपडेट गर्नुहोस्</button>
+      </form>
+      <div class="headrow"><h2>हालका Admin खाताहरू</h2></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Admin ID</th><th>बनाइएको मिति</th><th>कार्य</th></tr></thead>
+          <tbody id="adminRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modalback" id="back">
+  <div class="modal">
+    <div class="headrow"><h2>गुनासो विवरण तथा अपडेट</h2><button class="secondary small" id="close">बन्द</button></div>
+    <div id="detail"></div>
+  </div>
+</div>
+
+<div class="modalback" id="loginBack">
+  <div class="modal" style="max-width:420px">
+    <div class="headrow"><h2>Admin Login</h2><button class="secondary small" id="closeLogin">बन्द</button></div>
+    <div id="loginErr" class="err hidden"></div>
+    <form id="loginForm">
+      <div class="field"><label>Admin ID</label><input id="loginUser" required placeholder="admin"></div>
+      <div class="field"><label>Password</label><input id="loginPass" type="password" required placeholder="••••••••"></div>
+      <button type="submit" style="width:100%">Login गर्नुहोस्</button>
+    </form>
+    <p class="muted" style="margin-top:10px">सुरुवाती डिफल्ट: <b>admin</b> / <b>admin123</b></p>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const read = (k, def) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch { return def; } };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nep = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[+d]);
+
+const API_BASE = window.location.protocol.startsWith("http") ? "/api" : "";
+let serverOnline = false;
+
+let data = read("nea_gunaso_complaints", []);
+let staff = read("nea_gunaso_staff", []);
+let admins = read("nea_gunaso_admins", []);
+let currentAdmin = sessionStorage.getItem("nea_gunaso_session_admin") || "";
+
+const complaintYear = "2083";
+function nextComplaintId() {
+  const prefix = "GN-" + complaintYear + "-";
+  const nums = data.filter(c => String(c.id || "").startsWith(prefix))
+    .map(c => Number(String(c.id).slice(prefix.length)) || 0);
+  return prefix + String(Math.max(0, ...nums) + 1).padStart(4, "0");
+}
+
+async function hashPassword(password, salt) {
+  const enc = new TextEncoder();
+  const buf = await crypto.subtle.digest("SHA-256", enc.encode(`${salt}:${password}`));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function ensureDefaultAdmin() {
+  if (admins.length === 0) {
+    const salt = "nea_palpa_salt";
+    const hash = await hashPassword("admin123", salt);
+    admins = [{ username: "admin", salt, hash, createdAt: new Date().toLocaleDateString() }];
+    localStorage.setItem("nea_gunaso_admins", JSON.stringify(admins));
+  }
+}
+
+async function apiReq(path, method = "GET", body = null) {
+  if (!API_BASE) return null;
+  const opts = { method, headers: { "Content-Type": "application/json" } };
+  if (body !== null) opts.body = JSON.stringify(body);
+  const res = await fetch(`${API_BASE}${path}`, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function syncFromServer() {
+  if (!API_BASE) { serverOnline = false; render(); return; }
+  try {
+    const [cList, sList, aList] = await Promise.all([
+      apiReq("/complaints"), apiReq("/staff"), apiReq("/admins")
+    ]);
+    if (Array.isArray(cList)) data = cList;
+    if (Array.isArray(sList)) staff = sList;
+    if (Array.isArray(aList) && aList.length) admins = aList;
+    serverOnline = true;
+    saveLocalOnly();
+  } catch { serverOnline = false; }
+  render();
+}
+
+function saveLocalOnly() {
+  localStorage.setItem("nea_gunaso_complaints", JSON.stringify(data));
+  localStorage.setItem("nea_gunaso_staff", JSON.stringify(staff));
+  localStorage.setItem("nea_gunaso_admins", JSON.stringify(admins));
+}
+function save() { saveLocalOnly(); render(); }
+
+function setNowDefaults() {
+  const now = new Date();
+  $("date").value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+  $("receivedTime").value = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  $("completedDate").value = ""; $("completedTime").value = "";
+}
+setNowDefaults();
+
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => { x.classList.remove("active"); x.classList.add("secondary"); });
+  b.classList.add("active"); b.classList.remove("secondary");
+  ["dashboard","register","complaints","staff","adminAuth"].forEach(p => $(p).classList.toggle("hidden", p !== b.dataset.page));
+  render();
+});
+
+function applyWorkerPick(mode) {
+  const sel = mode === "reg" ? $("workerPick") : $("editWorkerPick");
+  const found = staff.find(s => s.name === sel.value);
+  if (!found) return;
+  if (mode === "reg") { $("workerName").value = found.name; if (found.role) $("workerPost").value = found.role; }
+  else { $("editWorkerName").value = found.name; if (found.role) $("editWorkerPost").value = found.role; }
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const errBox = $("regErr");
+  const cDate = $("completedDate").value, cTime = $("completedTime").value;
+  if ((cDate && !cTime) || (!cDate && cTime)) {
+    errBox.textContent = "कार्य सम्पन्न मिति र समय दुवै सँगै भर्नुहोस्।"; errBox.classList.remove("hidden"); return;
+  }
+  const wName = $("workerName").value.trim(), wPost = $("workerPost").value.trim();
+  if (!wName || !wPost) {
+    errBox.textContent = "कार्य गर्न जाने व्यक्तिको नाम र पद अनिवार्य छ।"; errBox.classList.remove("hidden"); return;
+  }
+  errBox.classList.add("hidden");
+  const complaint = {
+    id: nextComplaintId(), center: $("center").value, fuseArea: $("fuseArea").value,
+    date: $("date").value, receivedTime: $("receivedTime").value, completedDate: cDate, completedTime: cTime,
+    name: $("name").value.trim(), scno: $("scno").value.trim(), phone: $("phone").value.trim(), address: $("address").value.trim(),
+    feeder: $("feeder").value.trim(), dtr: $("dtr").value.trim(), type: $("type").value, priority: $("priority").value,
+    workerName: wName, workerPost: wPost, description: $("description").value.trim(), status: "नयाँ", updates: []
+  };
+  data.unshift(complaint);
+  e.target.reset(); $("center").value = "Palpa Distribution Center"; setNowDefaults();
+  save();
+  if (serverOnline) { try { await apiReq("/complaints", "POST", complaint); } catch { serverOnline = false; render(); } }
+  alert("गुनासो दर्ता भयो: " + complaint.id);
+  document.querySelector('[data-page="complaints"]').click();
+};
+
+$("staffForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!currentAdmin) return alert("Admin Login आवश्यक छ।");
+  const member = { id: Date.now(), name: $("staffName").value.trim(), role: $("staffRole").value.trim() };
+  staff.unshift(member); e.target.reset(); save();
+  if (serverOnline) { try { await apiReq("/staff", "POST", member); } catch { serverOnline = false; render(); } }
+};
+
+async function removeStaff(id) {
+  if (!currentAdmin) return alert("Admin Login आवश्यक छ।");
+  if (!confirm("कर्मचारी हटाउने?")) return;
+  staff = staff.filter(s => s.id !== id); save();
+  if (serverOnline) { try { await apiReq(`/staff/${id}`, "DELETE"); } catch { serverOnline = false; render(); } }
+}
+
+function openDetail(id, allowGuest = false) {
+  if (!currentAdmin && !allowGuest) return alert("गुनासो विवरण हेर्न Admin Login आवश्यक छ।");
+  const c = data.find(x => x.id === id); if (!c) return;
+  const latestWork = (Array.isArray(c.updates) && c.updates.length) ? c.updates[c.updates.length - 1].note : "";
+  $("detail").innerHTML = `
+    <p><b>${esc(c.id)}</b> · ${esc(c.center)} · <b>${esc(c.fuseArea)}</b></p>
+    <p class="muted">प्राप्त: ${esc(c.date)} ${esc(c.receivedTime)} | सम्पन्न: ${esc(c.completedDate||"-")} ${esc(c.completedTime||"-")}</p>
+    <div id="modalErr" class="err hidden"></div>
+    <div class="grid">
+      <div class="field"><label>उपभोक्ताको नाम *</label><input id="editName" value="${esc(c.name||"")}"></div>
+      <div class="field"><label>सम्पर्क नम्बर *</label><input id="editPhone" value="${esc(c.phone||"")}"></div>
+      <div class="field"><label>ठेगाना / टोल *</label><input id="editAddress" value="${esc(c.address||"")}"></div>
+      <div class="field"><label>गुनासोको प्रकार *</label><input id="editType" value="${esc(c.type||"")}"></div>
+      <div class="field"><label>अवस्था *</label><select id="editStatus">${["नयाँ","प्रक्रियामा","समाधान भएको","बन्द"].map(s=>`<option ${c.status===s?"selected":""}>${s}</option>`).join("")}</select></div>
+      <div class="field"><label>कार्य गर्न जाने व्यक्ति (सूचीबाट)</label><select id="editWorkerPick" onchange="applyWorkerPick('edit')"><option value="">-- छान्नुहोस् --</option>${staff.map(s=>`<option ${c.workerName===s.name?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
+      <div class="field"><label>कार्य गर्न जाने व्यक्तिको नाम *</label><input id="editWorkerName" value="${esc(c.workerName||"")}"></div>
+      <div class="field"><label>पद *</label><input id="editWorkerPost" value="${esc(c.workerPost||"")}"></div>
+      <div class="field"><label>कार्य सम्पन्न भएको मिति</label><input id="editCompDate" type="date" value="${esc(c.completedDate||"")}"></div>
+      <div class="field"><label>कार्य सम्पन्न भएको समय</label><input id="editCompTime" type="time" value="${esc(c.completedTime||"")}"></div>
+    </div>
+    <div class="field"><label>गुनासोको विवरण</label><textarea id="editDesc">${esc(c.description||"")}</textarea></div>
+    <div class="field"><label>कारबाही / समाधान विवरण (Work Detail)</label><textarea id="editNote" placeholder="के काम भयो? लेख्नुहोस्">${esc(latestWork||"")}</textarea></div>
+    <button onclick="updateComplaint('${c.id}', ${!currentAdmin})">अपडेट सुरक्षित गर्नुहोस्</button>
+    <hr><b>अपडेट इतिहास</b>
+    <ul>${(c.updates||[]).map(u=>`<li>${esc(u.date)} — ${esc(u.status)} (${esc(u.workerName||"")}${u.workerPost?", "+esc(u.workerPost):""}) — ${esc(u.note)}</li>`).join("")||"<li>अहिलेसम्म अपडेट छैन।</li>"}</ul>
+  `;
+  $("back").style.display = "flex";
+}
+
+async function updateComplaint(id, fromGuest = false) {
+  if (!currentAdmin && !fromGuest) return alert("Admin Login आवश्यक छ।");
+  const c = data.find(x => x.id === id);
+  const st = $("editStatus").value, wName = $("editWorkerName").value.trim(), wPost = $("editWorkerPost").value.trim();
+  const cDate = $("editCompDate").value, cTime = $("editCompTime").value, note = $("editNote").value.trim();
+  const errBox = $("modalErr");
+  if (!wName || !wPost) { errBox.textContent = "कार्य गर्न जाने व्यक्तिको नाम र पद अनिवार्य छ।"; errBox.classList.remove("hidden"); return; }
+  if ((st === "समाधान भएको" || st === "बन्द") && (!cDate || !cTime)) { errBox.textContent = "समाधान भएको वा बन्द गर्दा कार्य सम्पन्न मिति र समय दुवै अनिवार्य छ।"; errBox.classList.remove("hidden"); return; }
+  if ((cDate && !cTime) || (!cDate && cTime)) { errBox.textContent = "कार्य सम्पन्न मिति र समय दुवै सँगै भर्नुहोस्।"; errBox.classList.remove("hidden"); return; }
+  c.name = ($("editName").value || c.name).trim();
+  c.phone = ($("editPhone").value || c.phone).trim();
+  c.address = ($("editAddress").value || c.address).trim();
+  c.type = ($("editType").value || c.type).trim();
+  c.description = ($("editDesc").value || c.description).trim();
+  c.status = st; c.workerName = wName; c.workerPost = wPost; c.completedDate = cDate; c.completedTime = cTime;
+  if (note || st === "समाधान भएको" || st === "बन्द") {
+    c.updates = c.updates || [];
+    c.updates.push({ date: new Date().toLocaleString(), status: st, workerName: wName, workerPost: wPost, note: note || "स्थिति अपडेट गरियो" });
+  }
+  save(); $("back").style.display = "none";
+  if (serverOnline) { try { await apiReq(`/complaints/${encodeURIComponent(id)}`, "PUT", c); } catch { serverOnline = false; render(); } }
+}
+
+$("close").onclick = () => $("back").style.display = "none";
+$("back").onclick = e => { if (e.target === $("back")) $("back").style.display = "none"; };
+$("btnSync").onclick = syncFromServer;
+
+const openLogin = () => { $("loginErr").classList.add("hidden"); $("loginForm").reset(); $("loginBack").style.display = "flex"; };
+$("btnOpenLogin").onclick = openLogin;
+$("btnOpenLogin2").onclick = openLogin;
+$("btnOpenLoginComplaints").onclick = openLogin;
+$("btnOpenLoginStaff").onclick = openLogin;
+$("closeLogin").onclick = () => $("loginBack").style.display = "none";
+$("btnLogout").onclick = () => { currentAdmin = ""; sessionStorage.removeItem("nea_gunaso_session_admin"); $("back").style.display = "none"; render(); };
+
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  const u = $("loginUser").value.trim(), p = $("loginPass").value;
+  if (serverOnline) {
+    try {
+      const r = await apiReq("/auth/login", "POST", { username: u, password: p });
+      if (r && r.ok) { currentAdmin = r.username; sessionStorage.setItem("nea_gunaso_session_admin", currentAdmin); $("loginBack").style.display = "none"; render(); return; }
+    } catch (err) { $("loginErr").textContent = err.message; $("loginErr").classList.remove("hidden"); return; }
+  }
+  const acc = admins.find(a => a.username === u);
+  if (!acc) { $("loginErr").textContent = "Admin ID मिलेन।"; $("loginErr").classList.remove("hidden"); return; }
+  const h = await hashPassword(p, acc.salt);
+  if (h !== acc.hash) { $("loginErr").textContent = "Password मिलेन।"; $("loginErr").classList.remove("hidden"); return; }
+  currentAdmin = acc.username; sessionStorage.setItem("nea_gunaso_session_admin", currentAdmin); $("loginBack").style.display = "none"; render();
+};
+
+$("createAdminForm").onsubmit = async e => {
+  e.preventDefault(); if (!currentAdmin) return;
+  const u = $("newAdminUser").value.trim(), p = $("newAdminPass").value;
+  const salt = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+  const hash = await hashPassword(p, salt);
+  const entry = { username: u, salt, hash, createdAt: new Date().toLocaleDateString() };
+  const idx = admins.findIndex(a => a.username === u);
+  if (idx >= 0) admins[idx] = entry; else admins.push(entry);
+  e.target.reset(); save();
+  if (serverOnline) { try { await apiReq("/admins", "POST", { username: u, password: p }); await syncFromServer(); } catch { serverOnline = false; render(); } }
+  $("admMsg").className = "ok"; $("admMsg").textContent = `Admin खाता "${u}" सुरक्षित भयो।`; $("admMsg").classList.remove("hidden");
+};
+
+async function removeAdmin(username) {
+  if (!currentAdmin) return;
+  if (admins.length <= 1) return alert("कम्तीमा एउटा Admin खाता बाँकी रहनुपर्छ।");
+  if (username === currentAdmin) return alert("हाल लगइन भएको Admin खाता हटाउन मिल्दैन।");
+  if (!confirm(`Admin "${username}" हटाउने?`)) return;
+  admins = admins.filter(a => a.username !== username); save();
+  if (serverOnline) { try { await apiReq(`/admins/${encodeURIComponent(username)}`, "DELETE"); } catch { serverOnline = false; render(); } }
+}
+
+function normalizeUpdates(c) {
+  let list = c.updates;
+  if (typeof list === "string") {
+    try { list = JSON.parse(list); } catch { list = []; }
+  }
+  if (!Array.isArray(list) && Array.isArray(c.updates_json)) list = c.updates_json;
+  if (typeof c.updates_json === "string") {
+    try { const parsed = JSON.parse(c.updates_json); if (Array.isArray(parsed)) list = parsed; } catch {}
+  }
+  return Array.isArray(list) ? list : [];
+}
+
+function getExportComplaints() {
+  let source = Array.isArray(data) ? data : [];
+  if (!source.length) {
+    const localData = read("nea_gunaso_complaints", []);
+    if (Array.isArray(localData) && localData.length) source = localData;
+  }
+  return source.map(c => ({
+    id: c.id || "",
+    center: c.center || "Palpa Distribution Center",
+    fuseArea: c.fuseArea || c.fuse_area || "",
+    date: c.date || "",
+    receivedTime: c.receivedTime || c.received_time || "",
+    completedDate: c.completedDate || c.completed_date || "",
+    completedTime: c.completedTime || c.completed_time || "",
+    name: c.name || "",
+    scno: c.scno || "",
+    phone: c.phone || "",
+    address: c.address || "",
+    feeder: c.feeder || "",
+    dtr: c.dtr || "",
+    type: c.type || "",
+    priority: c.priority || "",
+    workerName: c.workerName || c.worker_name || "",
+    workerPost: c.workerPost || c.worker_post || "",
+    status: c.status || "",
+    description: c.description || "",
+    updates: normalizeUpdates(c)
+  }));
+}
+
+$("excel").onclick = async () => {
+  if (!currentAdmin) return alert("Excel डाउनलोड गर्न Admin Login आवश्यक छ।");
+
+  if (serverOnline) {
+    try {
+      const fresh = await apiReq("/complaints");
+      if (Array.isArray(fresh) && fresh.length) {
+        data = fresh;
+        saveLocalOnly();
+      }
+    } catch {}
+  }
+
+  const list = getExportComplaints();
+  if (!list.length) {
+    return alert("एक्सपोर्ट गर्न कुनै गुनासो डेटा भेटिएन। पहिले Sync वा दर्ता जाँच्नुहोस्।");
+  }
+
+  const mainHeaders = [
+    "गुनासो नं.", "वितरण केन्द्र", "No-Light / Fuse क्षेत्र",
+    "प्राप्त मिति", "प्राप्त समय", "कार्य सम्पन्न मिति", "कार्य सम्पन्न समय",
+    "उपभोक्ताको नाम", "SC नम्बर", "सम्पर्क नम्बर", "ठेगाना / टोल",
+    "फिडर", "DTR", "गुनासोको प्रकार", "प्राथमिकता",
+    "कार्य गर्न जाने व्यक्ति", "पद", "अवस्था",
+    "गुनासो विवरण", "पछिल्लो कार्य विवरण", "सम्पूर्ण कार्य विवरण / अपडेट इतिहास"
+  ];
+
+  const mainRows = list.map(c => {
+    const ups = c.updates;
+    const latestNote = ups.length ? (ups[ups.length - 1].note || "") : "";
+    const history = ups.length
+      ? ups.map((u, i) => {
+          const who = [u.workerName, u.workerPost].filter(Boolean).join(" / ");
+          return `${i + 1}. [${u.date || ""}] ${u.status || ""}${who ? " (" + who + ")" : ""}: ${u.note || ""}`;
+        }).join(" | ")
+      : (c.description || "");
+    return [
+      c.id, c.center, c.fuseArea, c.date, c.receivedTime,
+      c.completedDate, c.completedTime, c.name, c.scno, c.phone,
+      c.address, c.feeder, c.dtr, c.type, c.priority,
+      c.workerName, c.workerPost, c.status,
+      c.description, latestNote, history
+    ];
+  });
+
+  const logHeaders = [
+    "गुनासो नं.", "सेवा क्षेत्र", "उपभोक्ता", "अपडेट मिति/समय",
+    "अवस्था", "कार्य गर्ने व्यक्ति", "पद", "कार्य विवरण"
+  ];
+
+  const logRows = [];
+  list.forEach(c => {
+    if (c.updates.length) {
+      c.updates.forEach(u => {
+        logRows.push([
+          c.id, c.fuseArea, c.name, u.date || "",
+          u.status || c.status, u.workerName || c.workerName,
+          u.workerPost || c.workerPost, u.note || ""
+        ]);
+      });
+    } else {
+      logRows.push([
+        c.id, c.fuseArea, c.name, `${c.date} ${c.receivedTime}`.trim(),
+        c.status, c.workerName, c.workerPost, c.description || "कुनै अपडेट छैन"
+      ]);
+    }
+  });
+
+  if (typeof XLSX === "undefined") {
+    const csvEscape = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = [mainHeaders, ...mainRows].map(r => r.map(csvEscape).join(",")).join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Palpa_NEA_Gunaso_Report.csv";
+    a.click();
+    return;
+  }
+
+  const wb = XLSX.utils.book_new();
+  const wsMain = XLSX.utils.aoa_to_sheet([mainHeaders, ...mainRows]);
+  const wsLogs = XLSX.utils.aoa_to_sheet([logHeaders, ...logRows]);
+  XLSX.utils.book_append_sheet(wb, wsMain, "Palpa_Gunaso");
+  XLSX.utils.book_append_sheet(wb, wsLogs, "Work_Details");
+  XLSX.writeFile(wb, "Palpa_NEA_Gunaso_Report.xlsx");
+};
+
+
+$("csvServer").onclick = () => {
+  if (!currentAdmin) return alert("डाउनलोड गर्न Admin Login आवश्यक छ।");
+  if (serverOnline) {
+    window.location.href = "/api/export.csv";
+    return;
+  }
+  const list = getExportComplaints();
+  if (!list.length) return alert("एक्सपोर्ट गर्न कुनै गुनासो डेटा भेटिएन।");
+  const headers = ["गुनासो नं.","केन्द्र","सेवा क्षेत्र","मिति","समय","सम्पन्न मिति","सम्पन्न समय","उपभोक्ता","फोन","ठेगाना","प्रकार","कर्मचारी","पद","अवस्था","विवरण","पछिल्लो कार्य विवरण"];
+  const escCsv = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [headers.map(escCsv).join(",")];
+  list.forEach(c => {
+    const latest = c.updates.length ? (c.updates[c.updates.length - 1].note || "") : "";
+    lines.push([c.id,c.center,c.fuseArea,c.date,c.receivedTime,c.completedDate,c.completedTime,c.name,c.phone,c.address,c.type,c.workerName,c.workerPost,c.status,c.description,latest].map(escCsv).join(","));
+  });
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Palpa_NEA_Gunaso_Report.csv";
+  a.click();
+};
+
+["search","statusFilter","fuseFilter"].forEach(id => $(id).addEventListener("input", render));
+
+function render() {
+  const isAdmin = !!currentAdmin;
+  if ($("exportCount")) $("exportCount").textContent = `(${nep(data.length)} अभिलेख)`;
+  $("syncBadge").textContent = serverOnline ? "Mode: SQLite Sync" : "Mode: Local";
+  $("authBadge").textContent = isAdmin ? `Admin: ${currentAdmin}` : "स्थिति: Guest";
+  $("btnOpenLogin").classList.toggle("hidden", isAdmin); $("btnLogout").classList.toggle("hidden", !isAdmin);
+
+  $("complaintsLockedPanel").classList.toggle("hidden", isAdmin);
+  $("complaintsManagePanel").classList.toggle("hidden", !isAdmin);
+
+  $("staffLockedPanel").classList.toggle("hidden", isAdmin);
+  $("staffManagePanel").classList.toggle("hidden", !isAdmin);
+
+  $("adminLockedPanel").classList.toggle("hidden", isAdmin);
+  $("adminManagePanel").classList.toggle("hidden", !isAdmin);
+
+  $("mTotal").textContent = nep(data.length); $("mNew").textContent = nep(data.filter(c => c.status === "नयाँ").length);
+  $("mProgress").textContent = nep(data.filter(c => c.status === "प्रक्रियामा").length);
+  $("mDone").textContent = nep(data.filter(c => c.status === "समाधान भएको" || c.status === "बन्द").length);
+
+  const openItems = data.filter(c => c.status !== "समाधान भएको" && c.status !== "बन्द");
+  $("recent").innerHTML = openItems.map(c =>
+    `<tr><td><b>${esc(c.id)}</b></td><td>${esc(c.center)}</td><td>${esc(c.fuseArea)}</td><td>${esc(c.name)}</td><td>${esc(c.type)}</td><td>${esc(c.date)} ${esc(c.receivedTime)}</td><td><span class="badge ${c.status==="प्रक्रियामा"?"bblue":""}">${esc(c.status)}</span></td><td><button class="small" onclick="openDetail('${c.id}', true)">सम्पादन / अपडेट</button></td></tr>`
+  ).join("") || '<tr><td colspan="8" class="muted">समाधान हुन बाँकी गुनासो छैन।</td></tr>';
+
+  if (isAdmin) {
+    const q = $("search").value.toLowerCase(), st = $("statusFilter").value, fu = $("fuseFilter").value;
+    const filtered = data.filter(c =>
+      (!q || [c.id,c.name,c.phone,c.address,c.fuseArea,c.workerName].join(" ").toLowerCase().includes(q)) &&
+      (!st || c.status === st) && (!fu || c.fuseArea === fu)
+    );
+    $("rows").innerHTML = filtered.map(c => `
+      <tr>
+        <td><b>${esc(c.id)}</b></td>
+        <td>${esc(c.center)}<div class="muted">${esc(c.fuseArea)}</div></td>
+        <td>${esc(c.date)}<div class="muted">${esc(c.receivedTime)}</div></td>
+        <td>${esc(c.name)}<div class="muted">${esc(c.phone)}</div></td>
+        <td>${esc(c.type)}<div class="muted">${esc(c.address)}</div></td>
+        <td>${esc(c.workerName||"-")}<div class="muted">${esc(c.workerPost||"")}</div></td>
+        <td>${esc(c.completedDate||"-")}<div class="muted">${esc(c.completedTime||"")}</div></td>
+        <td><span class="badge ${c.status==="समाधान भएको"||c.status==="बन्द"?"bgreen":c.status==="प्रक्रियामा"?"bblue":""}">${esc(c.status)}</span></td>
+        <td><button class="small" onclick="openDetail('${c.id}')">हेर्नुहोस् / अपडेट</button></td>
+      </tr>
+    `).join("") || '<tr><td colspan="9" class="muted">मिल्दो गुनासो भेटिएन।</td></tr>';
+
+    $("staffRows").innerHTML = staff.map(s => `
+      <tr><td>${esc(s.name)}</td><td>${esc(s.role)}</td><td><button class="danger small" onclick="removeStaff(${s.id})">हटाउनुहोस्</button></td></tr>
+    `).join("") || '<tr><td colspan="3" class="muted">कर्मचारी थपिएको छैन।</td></tr>';
+
+    $("adminRows").innerHTML = admins.map(a => `
+      <tr><td><b>${esc(a.username)}</b></td><td>${esc(a.createdAt||"-")}</td><td>${a.username===currentAdmin?'<span class="muted">हाल सक्रिय</span>':`<button class="danger small" onclick="removeAdmin('${esc(a.username)}')">हटाउनुहोस्</button>`}</td></tr>
+    `).join("");
+  } else {
+    $("rows").innerHTML = "";
+    $("staffRows").innerHTML = "";
+    $("adminRows").innerHTML = "";
+  }
+
+  $("workerPick").innerHTML = '<option value="">-- कर्मचारी छान्नुहोस् वा तल लेख्नुहोस् --</option>' +
+    staff.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.role)})</option>`).join("");
+}
+
+if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+
+(async () => { await ensureDefaultAdmin(); render(); await syncFromServer(); })();
+</script>
+</body>
+</html>
